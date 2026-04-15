@@ -26,7 +26,8 @@ ENV UV_BREAK_SYSTEM_PACKAGES=1
 # Install vanilla Megatron-LM
 # =========================
 ARG MEGATRON_COMMIT=3714d81d418c9f1bca4594fc35f9e8289f652862
-RUN git clone https://github.com/NVIDIA/Megatron-LM.git /opt/megatron-lm && \
+RUN pip install pybind11 && \
+    git clone https://github.com/NVIDIA/Megatron-LM.git /opt/megatron-lm && \
     cd /opt/megatron-lm && git checkout ${MEGATRON_COMMIT} && \
     pip install -e . --no-deps --no-build-isolation
 ENV MEGATRON_ROOT=/opt/megatron-lm
@@ -56,9 +57,20 @@ RUN cd ttt/slime && pip install -e . --no-deps --no-build-isolation
 COPY pyproject.toml README* ./
 COPY coral/ coral/
 COPY ttt/ ttt/
-RUN pip install hatchling editables \
+# Install CORAL deps WITHOUT touching base-image packages (torch, transformers, sglang, torchvision).
+# The base image has torch==2.9.1+cu129, transformers==4.57.1, sglang==0.5.9 — all compatible.
+# Using --no-deps prevents pip from upgrading them via transitive dependencies.
+# litellm[proxy] runtime deps are installed explicitly to avoid pulling torch/transformers.
+RUN pip install hatchling hatch-vcs editables \
     && pip install -e . --no-deps --no-build-isolation \
-    && pip install httpx fastapi uvicorn pylatexenc "litellm[proxy]" accelerate peft
+    && pip install --no-deps accelerate peft httpx httpcore fastapi uvicorn starlette pylatexenc \
+       litellm litellm-proxy-extras litellm-enterprise fastapi-sso \
+    && pip install --no-deps gunicorn apscheduler croniter orjson jsonschema \
+       jsonschema-specifications referencing rpds-py backoff email-validator \
+       python-dotenv python-multipart sse-starlette rq redis mcp \
+    && pip install fastuuid websockets tzlocal boto3 tiktoken \
+    && pip uninstall -y torchao \
+    && python3 -c "import torch; print('torch', torch.__version__); import transformers; print('tf', transformers.__version__); import sglang; print('sgl', sglang.__version__); from peft import get_peft_model; print('peft OK'); from litellm.proxy.proxy_server import app; print('litellm proxy OK')"
 
 # =========================
 # Entrypoint

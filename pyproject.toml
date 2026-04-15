@@ -1,10 +1,10 @@
 [build-system]
-requires = ["hatchling", "hatch-vcs"]
+requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
 name = "coral"
-dynamic = ["version"]
+version = "0.1.0"
 description = "Orchestration system for autonomous coding agents"
 readme = "README.md"
 license = "MIT"
@@ -65,12 +65,6 @@ coral = "coral.cli:main"
 [project.urls]
 Homepage = "https://github.com/Human-Agent-Society/CORAL"
 Repository = "https://github.com/Human-Agent-Society/CORAL"
-
-[tool.hatch.version]
-source = "vcs"
-
-[tool.hatch.build.hooks.vcs]
-version-file = "coral/_version.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["coral"]

@@ -5,5 +5,10 @@ if [ -d /opencode-config ]; then
     cp -a /opencode-config/. /root/.opencode/ 2>/dev/null || true
 fi
 
+# Fix: peft 0.19 raises ImportError if torchao < 0.16.0 is present
+pip uninstall -y torchao 2>/dev/null || true
+# Fix: litellm requires fastuuid for gateway
+pip install -q fastuuid 2>/dev/null || true
+
 # Default: run the SLIME-based training script
 exec bash /app/ttt/run_coral_rl.sh "$@"
